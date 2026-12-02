@@ -72,6 +72,23 @@ No Lovable runtime service is required by this project.
 
 The original project did not use a Lovable database, authentication connector, email service, webhook, or analytics integration, so none of those need replacement.
 
+## Security headers
+
+The TanStack server middleware adds these response headers to app and server-function routes:
+
+- `Content-Security-Policy` allowing the app's own assets, Google Fonts, inline hydration scripts/styles, `data:` and `blob:` images, and same-origin requests.
+- `X-Content-Type-Options: nosniff`.
+- `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`.
+- `Referrer-Policy: strict-origin-when-cross-origin`.
+- `Permissions-Policy` disabling camera, microphone, geolocation, and interest cohort access.
+- `Strict-Transport-Security` for HTTPS requests.
+
+If you deploy behind a CDN or another hosting provider, configure TLS/HSTS and remove or replace the provider's server banner at that edge too; those platform headers cannot be controlled from application code alone.
+
+## License
+
+This project is available under the MIT license. See [LICENSE](LICENSE).
+
 ## Scripts
 
 ```sh
