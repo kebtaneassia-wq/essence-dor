@@ -1,6 +1,13 @@
 # Essence d'Or
 
-Standalone React, TanStack Start, and Vite storefront for Essence d'Or.
+Essence d'Or is a standalone perfume storefront and AI fragrance adviser built with React, TanStack Start, Vite, and Tailwind CSS. It includes the perfume collection, scent quiz, customizer, WhatsApp order flow, and a local Node server for the adviser.
+
+## Clone the repository
+
+```sh
+git clone https://github.com/kebtaneassia-wq/essence-dor.git
+cd essence-dor
+```
 
 ## Requirements
 
