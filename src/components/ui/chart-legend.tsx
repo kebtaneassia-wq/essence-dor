@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useChart } from "./chart-context";
 import { getChartPayloadConfig } from "./chart-types";
 
+// Re-exported as-is so callers can swap content while keeping Recharts' positioning props.
 export const ChartLegend = RechartsPrimitive.Legend;
 
 export const ChartLegendContent = React.forwardRef<
@@ -17,6 +18,8 @@ export const ChartLegendContent = React.forwardRef<
 >(({ className, hideIcon = false, payload, verticalAlign = "bottom", nameKey }, ref) => {
   const { config } = useChart();
 
+  // Recharts mounts the legend before it has computed a payload; rendering nothing avoids
+  // an empty padded row.
   if (!payload?.length) {
     return null;
   }
@@ -33,6 +36,7 @@ export const ChartLegendContent = React.forwardRef<
       {payload
         .filter((item) => item.type !== "none")
         .map((item) => {
+          // dataKey identifies the datum when no nameKey was configured; `value` is the fallback.
           const key = `${nameKey || item.dataKey || "value"}`;
           const itemConfig = getChartPayloadConfig(config, item, key);
 

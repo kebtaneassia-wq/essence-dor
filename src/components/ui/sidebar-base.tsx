@@ -33,6 +33,8 @@ export const Sidebar = React.forwardRef<
   ) => {
     const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
+    // Non-collapsible sidebars need no gap animation or sheet: render the column directly and
+    // skip the data attributes the collapse styles depend on.
     if (collapsible === "none") {
       return (
         <div
@@ -49,6 +51,9 @@ export const Sidebar = React.forwardRef<
     }
 
     if (isMobile) {
+      // Mobile swaps the column for a sheet driven by openMobile, and forces the wider
+      // SIDEBAR_WIDTH_MOBILE token since it overlays content. The native close button is hidden
+      // in favour of our own trigger.
       return (
         <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
           <SheetContent
@@ -73,6 +78,8 @@ export const Sidebar = React.forwardRef<
     }
 
     return (
+      // Desktop wrapper: it is `hidden` until md and publishes data-state / -collapsible /
+      // -variant / -side for the sibling inset and every descendant style to read.
       <div
         ref={ref}
         className="group peer hidden text-sidebar-foreground md:block"
@@ -119,6 +126,7 @@ export const Sidebar = React.forwardRef<
 );
 Sidebar.displayName = "Sidebar";
 
+// Rail button: forwards a caller's onClick before toggling so external handlers still run.
 export const SidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
@@ -145,6 +153,8 @@ export const SidebarTrigger = React.forwardRef<
 });
 SidebarTrigger.displayName = "SidebarTrigger";
 
+// Drag affordance straddling the sidebar edge. tabIndex -1 keeps it out of the tab order since
+// the keyboard shortcut and SidebarTrigger already toggle.
 export const SidebarRail = React.forwardRef<HTMLButtonElement, React.ComponentProps<"button">>(
   ({ className, ...props }, ref) => {
     const { toggleSidebar } = useSidebar();
@@ -173,6 +183,8 @@ export const SidebarRail = React.forwardRef<HTMLButtonElement, React.ComponentPr
 );
 SidebarRail.displayName = "SidebarRail";
 
+// Main content column. Its styles are peer-* driven, so it must stay a sibling of <Sidebar> in
+// the DOM for the inset/collapse offsets to apply.
 export const SidebarInset = React.forwardRef<HTMLDivElement, React.ComponentProps<"main">>(
   ({ className, ...props }, ref) => {
     return (

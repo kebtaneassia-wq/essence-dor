@@ -1,3 +1,6 @@
+// Menu primitives. SidebarMenuButton is the only stateful one: it reads the sidebar context to
+// decide whether icon-mode tooltips apply. Everything else is styling plus data attributes that
+// sibling selectors (peer-*, group-*/menu-item) depend on, so keep those attributes intact.
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { type VariantProps } from "class-variance-authority";
@@ -70,6 +73,8 @@ export const SidebarMenuButton = React.forwardRef<
       return button;
     }
 
+    // A bare string is sugar for the tooltip body; an object passes through as TooltipContent
+    // props, letting callers control side/align.
     if (typeof tooltip === "string") {
       tooltip = {
         children: tooltip,
@@ -82,6 +87,8 @@ export const SidebarMenuButton = React.forwardRef<
         <TooltipContent
           side="right"
           align="center"
+          // Only collapsed icon mode needs a label popover — expanded rows and the mobile sheet
+          // already show their text.
           hidden={state !== "collapsed" || isMobile}
           {...tooltip}
         />
@@ -91,6 +98,7 @@ export const SidebarMenuButton = React.forwardRef<
 );
 SidebarMenuButton.displayName = "SidebarMenuButton";
 
+// Absolute-positioned over its SidebarMenuItem, which must stay relative for the offsets to work.
 export const SidebarMenuAction = React.forwardRef<
   HTMLButtonElement,
   React.ComponentProps<"button"> & {
@@ -122,6 +130,7 @@ export const SidebarMenuAction = React.forwardRef<
 });
 SidebarMenuAction.displayName = "SidebarMenuAction";
 
+// Counters/short labels only: pointer-events-none keeps them from stealing the button's click.
 export const SidebarMenuBadge = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
   ({ className, ...props }, ref) => (
     <div
@@ -148,7 +157,7 @@ export const SidebarMenuSkeleton = React.forwardRef<
     showIcon?: boolean;
   }
 >(({ className, showIcon = false, ...props }, ref) => {
-  // Random width between 50 to 90%.
+  // Random width between 50 to 90%. Memoized so a re-render does not make the row jitter.
   const width = React.useMemo(() => {
     return `${Math.floor(Math.random() * 40) + 50}%`;
   }, []);
@@ -175,6 +184,8 @@ export const SidebarMenuSkeleton = React.forwardRef<
 });
 SidebarMenuSkeleton.displayName = "SidebarMenuSkeleton";
 
+// Sub-menus indent under their parent via the left border; hidden entirely in icon mode since
+// there is no room for a second level.
 export const SidebarMenuSub = React.forwardRef<HTMLUListElement, React.ComponentProps<"ul">>(
   ({ className, ...props }, ref) => (
     <ul
@@ -196,6 +207,7 @@ export const SidebarMenuSubItem = React.forwardRef<HTMLLIElement, React.Componen
 );
 SidebarMenuSubItem.displayName = "SidebarMenuSubItem";
 
+// Sub-links are anchors (navigation), unlike SidebarMenuButton which may be a real button.
 export const SidebarMenuSubButton = React.forwardRef<
   HTMLAnchorElement,
   React.ComponentProps<"a"> & {

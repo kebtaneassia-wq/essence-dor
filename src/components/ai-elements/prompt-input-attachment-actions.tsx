@@ -18,6 +18,7 @@ export const PromptInputActionAddAttachments = ({
 
   const handleSelect = useCallback(
     (e: Event) => {
+      // Without preventDefault the dropdown closes and steals focus before the picker opens.
       e.preventDefault();
       attachments.openFileDialog();
     },
@@ -44,6 +45,7 @@ export const PromptInputActionAddScreenshot = ({
 
   const handleSelect = useCallback(
     async (event: Event) => {
+      // Honour a caller-supplied handler's veto before starting the capture.
       onSelect?.(event);
       if (event.defaultPrevented) {
         return;
@@ -55,6 +57,7 @@ export const PromptInputActionAddScreenshot = ({
           attachments.add([screenshot]);
         }
       } catch (error) {
+        // Denying or cancelling the OS picker is a normal outcome; other errors still propagate.
         if (
           error instanceof DOMException &&
           (error.name === "NotAllowedError" || error.name === "AbortError")

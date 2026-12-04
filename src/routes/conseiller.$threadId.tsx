@@ -5,6 +5,9 @@ import { ThreadSidebar } from "@/components/conseiller/thread-sidebar";
 import { createThread, deleteThread, loadThreads, type Thread } from "@/lib/threads";
 
 export const Route = createFileRoute("/conseiller/$threadId")({
+  // Whitelisted to the single "creation" value: search params come from an atelier link
+  // and are attacker-controllable, so anything else normalizes to undefined instead of
+  // being forwarded into the /api/chat body as a free-form mode.
   validateSearch: (search: Record<string, unknown>): { mode?: "creation" | undefined } => ({
     mode: search["mode"] === "creation" ? "creation" : undefined,
   }),
@@ -21,6 +24,8 @@ export const Route = createFileRoute("/conseiller/$threadId")({
       { property: "og:description", content: "Trouvez ou créez votre parfum idéal." },
     ],
   }),
+  // Threads live only in this browser's localStorage, so there is nothing for the server
+  // to render: opting out of SSR avoids a shell that cannot match the client tree.
   ssr: false,
   component: Page,
 });
@@ -29,6 +34,8 @@ function Page() {
   const { threadId } = Route.useParams();
   const { mode } = Route.useSearch();
   const navigate = useNavigate();
+  // Lazy initializer: lib/threads is the sole owner of the storage key, and this page
+  // keeps the in-memory mirror that ChatWindow re-reads via onSaved after each turn.
   const [threads, setThreads] = useState<Thread[]>(() => loadThreads());
   const current = threads.find((thread) => thread.id === threadId);
 
@@ -46,8 +53,12 @@ function Page() {
       const remainingThreads = loadThreads();
       setThreads(remainingThreads);
 
+      // Deleting a non-active thread is sidebar-only; navigating away from a conversation
+      // the user is reading would be surprising.
       if (id !== threadId) return;
 
+      // The URL must always address an existing thread, hence fall back to creating one
+      // rather than redirecting to the /conseiller index.
       const next = remainingThreads[0] ?? createThread();
       refresh();
       void navigate({ to: "/conseiller/$threadId", params: { threadId: next.id } });
@@ -67,6 +78,8 @@ function Page() {
       <ChatWindow
         key={threadId}
         threadId={threadId}
+        // Snapshot from local state, not a live subscription: persistence is one-way
+        // (ChatWindow writes, onSaved re-reads), so props only seed the new mount.
         initial={current?.messages ?? []}
         mode={mode}
         onSaved={refresh}

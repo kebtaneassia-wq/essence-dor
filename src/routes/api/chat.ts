@@ -4,6 +4,8 @@ import { createChatCall } from "@/server/ai/chat";
 import { parfums, familles, formatPrix } from "@/lib/parfums";
 import { instructionsAtelier } from "@/lib/conseiller";
 
+// Flattened into the system prompt once at module load: this route is server-only,
+// so the catalogue text is not duplicated into a client bundle.
 const catalogue = parfums
   .map(
     (p) =>
@@ -23,8 +25,12 @@ export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // Env is read per request rather than inlined at build time, so a key added after
+        // the bundle exists still takes effect. Trimmed defensively against stray whitespace.
         const apiKey = process.env["AI_API_KEY"]?.trim();
         if (!apiKey) {
+          // Translated into a human-readable French 500 rather than surfacing an SDK
+          // auth error: this text is shown directly in the chat window.
           return new Response(
             "Configuration IA manquante : définissez AI_API_KEY dans .env.local.",
             {
@@ -37,11 +43,16 @@ export const Route = createFileRoute("/api/chat")({
         return createChatCall(
           request,
           {
+            // Defaults point at OpenAI; AI_BASE_URL lets a self-hosted/compatible
+            // gateway override it without code changes, and AI_MODEL selects the
+            // deployment name that gateway expects.
             baseURL: process.env["AI_BASE_URL"]?.trim() || "https://api.openai.com/v1",
             apiKey,
             model: process.env["AI_MODEL"]?.trim() || "gpt-4o-mini",
           },
           await convertToModelMessages(body.messages),
+          // The atelier arrives with ?mode=creation: without this addendum Ambre
+          // re-asks whether the client wants collection suggestions they already declined.
           instructions +
             (body.mode === "creation"
               ? "\nLe client vient de l'atelier et a choisi de créer son parfum. Demande ses envies pour proposer les trois notes adaptées, sans demander à nouveau s'il veut chercher dans la collection."

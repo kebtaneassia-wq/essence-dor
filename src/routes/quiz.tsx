@@ -15,6 +15,8 @@ export const Route = createFileRoute("/quiz")({
   component: Quiz,
 });
 
+// Each answer maps to exactly one of the four quiz familles, never to a detailed
+// lib/fragrances category: scoring below relies on that fixed four-key space.
 const questions: { q: string; r: [string, Famille][] }[] = [
   { q: "Quel moment de la journée vous ressemble ?", r: [["Le matin fleuri", "floral"], ["La balade en forêt", "boise"], ["La soirée chaleureuse", "oriental"], ["Le bord de mer", "frais"]] },
   { q: "Votre personnalité ?", r: [["Romantique", "floral"], ["Calme et sûr(e) de soi", "boise"], ["Mystérieuse et audacieuse", "oriental"], ["Dynamique et spontanée", "frais"]] },
@@ -45,8 +47,12 @@ function Quiz() {
     );
   }
   const scores = answers.reduce<Record<string, number>>((a, f) => ({ ...a, [f]: (a[f] ?? 0) + 1 }), {});
+  // First-maximum wins on ties, matching the order familles appear in answers; no
+  // tiebreak rule is defined, so keep this deterministic-by-insertion behaviour.
   const top = (Object.entries(scores).sort((a, b) => b[1] - a[1])[0]![0]) as Famille;
   const recos = parfums.filter((p) => p.famille === top && (genre === "Peu importe" || p.genre === genre || p.genre === "Mixte"));
+  // Fall back to the whole famille when the gender filter empties it — better than an
+  // empty result page for a completed quiz.
   const list = recos.length ? recos : parfums.filter((p) => p.famille === top);
   return (
     <section className="mx-auto max-w-6xl px-6 py-16">

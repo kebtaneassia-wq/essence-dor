@@ -1,6 +1,11 @@
 import type { FileUIPart, SourceDocumentUIPart } from "ai";
 import type { FormEventHandler, HTMLAttributes, RefObject } from "react";
 
+// Shared contracts for the prompt-input module family, kept free of components so context,
+// provider, hook and root can import types without pulling in DOM markup.
+
+// Files are AI SDK `FileUIPart`s plus a local `id`: two uploads can share a filename, so removal
+// and render keys need their own identity.
 export interface AttachmentsContext {
   files: (FileUIPart & { id: string })[];
   add: (files: File[] | FileList) => void;
@@ -23,6 +28,8 @@ export interface PromptInputControllerProps {
   __registerFileInput: (ref: RefObject<HTMLInputElement | null>, open: () => void) => void;
 }
 
+// Sources are tracked apart from attachments: they reference content the assistant can already
+// fetch, so they are never uploaded and get no blob URL lifecycle.
 export interface ReferencedSourcesContext {
   sources: (SourceDocumentUIPart & { id: string })[];
   add: (sources: SourceDocumentUIPart[] | SourceDocumentUIPart) => void;

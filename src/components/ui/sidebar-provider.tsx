@@ -49,7 +49,8 @@ export const SidebarProvider = React.forwardRef<
           _setOpen(openState);
         }
 
-        // This sets the cookie to keep the sidebar state.
+        // This sets the cookie to keep the sidebar state. Written on every change (not only
+        // on mount) so a server render can read the last user preference back.
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
       },
       [setOpenProp, open],
@@ -57,6 +58,8 @@ export const SidebarProvider = React.forwardRef<
 
     // Helper to toggle the sidebar.
     const toggleSidebar = React.useCallback(() => {
+      // One gesture drives two independent states: the mobile sheet must not rewrite the
+      // persisted desktop collapse preference (and vice versa).
       return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
     }, [isMobile, setOpen, setOpenMobile]);
 
@@ -64,6 +67,7 @@ export const SidebarProvider = React.forwardRef<
     React.useEffect(() => {
       const handleKeyDown = (event: KeyboardEvent) => {
         if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
+          // preventDefault stops Cmd/Ctrl+B restarting browser bold formatting.
           event.preventDefault();
           toggleSidebar();
         }
@@ -87,15 +91,20 @@ export const SidebarProvider = React.forwardRef<
         setOpenMobile,
         toggleSidebar,
       }),
+      // Memoized so a provider re-render from unrelated props does not re-render every
+      // sidebar consumer.
       [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar],
     );
 
     return (
       <SidebarContext.Provider value={contextValue}>
+        {/* delayDuration 0: collapsed-icon tooltips need to appear instantly on hover. */}
         <TooltipProvider delayDuration={0}>
           <div
             style={
               {
+                // Widths become CSS variables that the layout classes read; spreading `style`
+                // last lets a caller override them per instance.
                 "--sidebar-width": SIDEBAR_WIDTH,
                 "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
                 ...style,

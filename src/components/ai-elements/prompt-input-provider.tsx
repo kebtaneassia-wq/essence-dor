@@ -35,6 +35,8 @@ export const PromptInputProvider = ({
   // oxlint-disable-next-line eslint(no-empty-function)
   const openRef = useRef<() => void>(() => {});
 
+  // Provider-side `add` is intentionally unvalidated: accept/size/maxFiles belong to a specific
+  // <PromptInput> instance, applied by usePromptInputAttachmentsState before it calls in here.
   const add = useCallback((files: File[] | FileList) => {
     const incoming = [...files];
     if (incoming.length === 0) {
@@ -53,6 +55,8 @@ export const PromptInputProvider = ({
     ]);
   }, []);
 
+  // Revoke inside the updater so the URL comes from the same snapshot being filtered; a stale
+  // closure could leak the blob it just dropped.
   const remove = useCallback((id: string) => {
     setAttachmentFiles((prev) => {
       const found = prev.find((f) => f.id === id);
@@ -93,6 +97,8 @@ export const PromptInputProvider = ({
     [],
   );
 
+  // openRef is indirection: the real picker lives in <PromptInput>'s hidden input, which may mount
+  // after this provider, so a no-op default keeps openFileDialog() safe before registration.
   const openFileDialog = useCallback(() => {
     openRef.current?.();
   }, []);

@@ -20,8 +20,12 @@ import musquePhoto from "@/assets/famille-musque.jpg";
 import cuirPhoto from "@/assets/famille-cuir.jpg";
 import { fragrances, fragranceId, type Categorie } from "@/lib/fragrances";
 
+/** Copy shown in the enlarged perfume dialog: four French text fields plus a presentation-layer
+ *  `photo` asset that never reaches the adviser server's imports. */
 type ParfumDetails = { photo: string; traits: string; personnalite: string; occasion: string; univers: string };
 
+/** Editorial profile per detailed category. Keyed by Categorie so TypeScript forces an entry for
+ *  every new category — an unhandled key silently drops notes from the generated details map. */
 const profils: Record<Categorie, { photo: string; traits: string; personnalite: string; occasion: string; univers: string }> = {
   floral: { photo: floralPhoto, traits: "Sensible · Raffinée · Romantique", personnalite: "Une personnalité attentive et créative, qui aime la beauté des petits instants et exprime sa singularité avec douceur.", occasion: "Une journée de printemps, un rendez-vous ou un moment de douceur.", univers: "Un univers de pétales, de bouquets et de jardins en fleurs." },
   fruite: { photo: fruitePhoto, traits: "Joyeuse · Spontanée · Gourmande", personnalite: "Une personnalité conviviale et pétillante, qui aime partager, découvrir et profiter des plaisirs simples.", occasion: "Une sortie entre amis, un après-midi ensoleillé ou une escapade.", univers: "Un univers de fruits juteux, de vergers et de fraîcheur gourmande." },
@@ -36,11 +40,14 @@ const profils: Record<Categorie, { photo: string; traits: string; personnalite: 
   musque: { photo: musquePhoto, traits: "Discrète · Douce · Raffinée", personnalite: "Une personnalité attentive, qui aime l'intimité, les matières douces et une élégance toute en nuances.", occasion: "Un moment intime, une journée paisible ou une tenue élégante.", univers: "Un univers de muscs, de douceur cotonneuse et d'accents poudrés." },
   cuir: { photo: cuirPhoto, traits: "Affirmée · Indépendante · Singulière", personnalite: "Une personnalité de caractère, qui assume ses choix et aime les matières brutes, les contrastes et les histoires authentiques.", occasion: "Une soirée habillée, un concert ou un rendez-vous marquant.", univers: "Un univers de cuir, de daim et d'accents fumés." },
 };
+// Generated fallback profiles, keyed by fragranceId(note) to match the ids built in parfums.ts. The
+// category text is rephrased to name the note as the signature of the creation.
 const nouveauxDetails = Object.fromEntries((Object.entries(fragrances) as [Categorie, string[]][]).flatMap(([categorie, notes]) => notes.map((note) => {
   const profil = profils[categorie];
   return [fragranceId(note), { ...profil, personnalite: `Essence ${note} évoque ${profil.personnalite.charAt(0).toLowerCase()}${profil.personnalite.slice(1)}`, univers: `${note} est la note signature de cette création. ${profil.univers}` }];
 })));
 
+/** Details lookup by perfume id; flagship profiles are spread last so they override the generated text. */
 export const parfumDetails: Record<string, ParfumDetails> = {
   ...nouveauxDetails,
   "rose-dor": {

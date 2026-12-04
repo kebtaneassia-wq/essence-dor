@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Moon, Sun, MessageCircle } from "lucide-react";
+// Single source of truth for nav targets; `as const` keeps the literal routes that
+// TanStack Router type-checks in <Link to>.
 const links = [
   { to: "/", label: "Accueil" },
   { to: "/collection", label: "Collection" },
@@ -34,8 +36,12 @@ export function Footer() {
 
 function ThemeToggle() {
   const [light, setLight] = useState(false);
+  // First render is SSR-safe (dark assumed); the stored preference is read only after
+  // mount so hydration markup matches and no theme flash leaks into the payload.
   useEffect(() => { setLight(localStorage.getItem("theme") === "light"); }, []);
   useEffect(() => {
+    // Both classes are toggled together: leaving `dark` behind would win over the
+    // light token block since it lives on the same element.
     document.documentElement.classList.toggle("light", light);
     document.documentElement.classList.toggle("dark", !light);
   }, [light]);
@@ -45,6 +51,9 @@ function ThemeToggle() {
     </button>
   );
 }
+
+// Floating entry point duplicates the nav's conseillère link; it is a route link, not an
+// embedded chat, so no thread state loads on every page.
 export function ChatBubble() {
   return (
     <Link to="/conseiller" aria-label="Parler à la conseillère" className="fixed bottom-6 right-6 z-50 flex size-14 items-center justify-center rounded-full bg-gold text-primary-foreground shadow-gold transition hover:scale-105">

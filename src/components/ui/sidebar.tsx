@@ -1,3 +1,6 @@
+// Public barrel for the sidebar: implementations are split across sidebar-context /
+// -provider / -base / -layout / -menu(-variants), but consumers keep importing from here so
+// the shadcn API surface stays unchanged. Order is documentation-only, not load-bearing.
 "use client";
 
 export { useSidebar } from "./sidebar-context";

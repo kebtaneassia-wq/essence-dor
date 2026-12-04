@@ -8,6 +8,7 @@ const SAFE_CSS_IDENTIFIER = /^[A-Za-z0-9_-]+$/;
 const SAFE_CSS_COLOR =
   /^(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla)\([0-9a-zA-Z%,.\s/]+?\)|var\(--[A-Za-z0-9_-]+(?:,[^)]+)?\)|[a-zA-Z]+)$/;
 
+// Length cap blocks absurdly long strings; the regexes below do the real validation.
 function toSafeCssColor(color: unknown): string | null {
   if (typeof color !== "string") return null;
 
@@ -24,6 +25,7 @@ export function ChartStyle({ id, config }: { id: string; config: ChartConfig }) 
   }
 
   const colorConfig = Object.entries(config).flatMap(([key, itemConfig]) => {
+    // A series key becomes part of a CSS property name, so it must be identifier-safe.
     if (!SAFE_CSS_IDENTIFIER.test(key)) {
       return [];
     }
@@ -36,6 +38,8 @@ export function ChartStyle({ id, config }: { id: string; config: ChartConfig }) 
 
     const defaultColor = toSafeCssColor(itemConfig.color);
 
+    // Drop the whole series when nothing survived validation — an empty declaration block
+    // would emit a rule that renders no color anyway.
     return themeColors.length > 0 || defaultColor ? [{ key, themeColors, defaultColor }] : [];
   });
 
@@ -46,6 +50,7 @@ export function ChartStyle({ id, config }: { id: string; config: ChartConfig }) 
   const css = Object.entries(CHART_THEMES)
     .map(([, prefix]) => {
       const declarations = colorConfig.flatMap(({ key, themeColors, defaultColor }) => {
+        // Per-theme value wins; otherwise reuse the flat color for both themes.
         const color =
           themeColors.find(([themePrefix]) => themePrefix === prefix)?.[1] ?? defaultColor;
 

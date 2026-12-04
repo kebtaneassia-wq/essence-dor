@@ -14,6 +14,8 @@ const motionComponentCache = new Map<
   React.ComponentType<MotionHTMLProps>
 >();
 
+// motion.create() is expensive and must be stable across renders (a new component type per render
+// would remount the node and restart the animation), hence the module-level cache keyed by tag.
 const getMotionComponent = (element: keyof JSX.IntrinsicElements) => {
   let component = motionComponentCache.get(element);
   if (!component) {
@@ -31,6 +33,10 @@ export interface TextShimmerProps {
   spread?: number;
 }
 
+// Animation contract: text is painted transparent over two background layers — a moving highlight
+// gradient (`--bg`) plus a solid base colour. `--spread` sets highlight width and derives from
+// string length so short labels do not get an oversized sweep; the keyframe runs 100% -> 0%
+// centre, infinitely, linear, with `duration` being one sweep in seconds.
 const ShimmerComponent = ({
   children,
   as: Component = "p",
@@ -74,4 +80,6 @@ const ShimmerComponent = ({
   );
 };
 
+// memo: streaming parents re-render per token; without it the motion node would be reconciled on
+// every chunk and the sweep would visibly stutter.
 export const Shimmer = memo(ShimmerComponent);

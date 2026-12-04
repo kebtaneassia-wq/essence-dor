@@ -108,7 +108,12 @@ import photo106 from "@/assets/parfum-photo-106.jpg";
 import photo107 from "@/assets/parfum-photo-107.jpg";
 import photo108 from "@/assets/parfum-photo-108.jpg";
 import { parfums } from "./parfums";
+// Editorial photographs live only in this presentation module: the adviser server must never import
+// them, which is why the id→photo map is kept apart from the core catalog in parfums.ts.
 const photos = [photo0, photo1, photo2, photo3, photo4, photo5, photo6, photo7, photo8, photo9, photo10, photo11, photo12, photo13, photo14, photo15, photo16, photo17, photo18, photo19, photo20, photo21, photo22, photo23, photo24, photo25, photo26, photo27, photo28, photo29, photo30, photo31, photo32, photo33, photo34, photo35, photo36, photo37, photo38, photo39, photo40, photo41, photo42, photo43, photo44, photo45, photo46, photo47, photo48, photo49, photo50, photo51, photo52, photo53, photo54, photo55, photo56, photo57, photo58, photo59, photo60, photo61, photo62, photo63, photo64, photo65, photo66, photo67, photo68, photo69, photo70, photo71, photo72, photo73, photo74, photo75, photo76, photo77, photo78, photo79, photo80, photo81, photo82, photo83, photo84, photo85, photo86, photo87, photo88, photo89, photo90, photo91, photo92, photo93, photo94, photo95, photo96, photo97, photo98, photo99, photo100, photo101, photo102, photo103, photo104, photo105, photo106, photo107, photo108];
+/** Perfume id → photograph, assigned by position in the `parfums` array so every entry gets a distinct
+ *  image. Adding a perfume therefore means appending a photo import; if the list runs shorter than the
+ *  catalog the extra ids are omitted and ParfumCard falls back to the category photo. */
 export const parfumPhotos: Record<string, string> = Object.fromEntries(parfums.flatMap((p, i) => {
   const photo = photos[i];
   return photo ? [[p.id, photo]] : [];

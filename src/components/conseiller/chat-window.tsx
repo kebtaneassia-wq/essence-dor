@@ -25,9 +25,13 @@ export function ChatWindow({
   threadId: string;
 }) {
   const [error, setError] = useState<string | null>(null);
+  // `initial` is only read on mount: the route keys this component by threadId so a
+  // thread switch remounts and rebinds useChat instead of diffing stale messages.
   const { messages, sendMessage, status, stop } = useChat({
     id: threadId,
     messages: initial,
+    // threadId/mode travel in the request body so the adviser server sees the same
+    // creation intent that the validated search params carry.
     transport: new DefaultChatTransport({ api: "/api/chat", body: { threadId, mode } }),
     onError: (event) => setError(chatErrorMessage(event.message)),
   });

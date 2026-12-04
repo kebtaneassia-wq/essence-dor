@@ -71,6 +71,7 @@ export const ConversationEmptyState = ({
 
 export type ConversationScrollButtonProps = ComponentProps<typeof Button>;
 
+// Only rendered while scrolled away from the bottom, so it never covers the newest message.
 export const ConversationScrollButton = ({
   className,
   ...props
@@ -140,6 +141,8 @@ export const ConversationDownload = ({
   const handleDownload = useCallback(() => {
     const markdown = messagesToMarkdown(messages, formatMessage);
     const blob = new Blob([markdown], { type: "text/markdown" });
+    // Object URL is needed because a data URI would exceed length limits on long threads; the
+    // anchor is appended to <body> so the click works in Firefox, then revoked immediately.
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;

@@ -33,6 +33,8 @@ function Index() {
           </div>
         </div>
       </section>
+      {/* Catalogue is imported directly into this server-rendered route: the presentation
+          catalog stays browser-safe and separate from the adviser server's imports. */}
       <section className="mx-auto max-w-6xl px-6 py-20">
         <p className="eyebrow text-center">Nos best-sellers</p>
         <h2 className="mt-3 text-center text-4xl">Signatures dorées</h2>

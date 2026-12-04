@@ -4,6 +4,8 @@ import { DayPicker, getDefaultClassNames } from "react-day-picker";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 
+// Kept out of calendar.tsx so the DayPicker element stays readable; every slot merges our
+// classes with react-day-picker defaults, and caller `classNames` spreads last to override.
 type CalendarProps = React.ComponentProps<typeof DayPicker>;
 type CalendarClassNames = NonNullable<CalendarProps["classNames"]>;
 type CalendarDefaultClassNames = ReturnType<typeof getDefaultClassNames>;
@@ -15,6 +17,8 @@ export function getCalendarClassNames({
   classNames,
   defaultClassNames,
 }: {
+  // Optional props are typed `| undefined` explicitly: under exactOptionalPropertyTypes a
+  // missing key may not be assigned to an optional one, and Calendar forwards them as-is.
   buttonVariant?: CalendarButtonVariant | undefined;
   captionLayout?: CalendarProps["captionLayout"] | undefined;
   classNames?: CalendarClassNames | undefined;
@@ -51,6 +55,7 @@ export function getCalendarClassNames({
     dropdown: cn("bg-popover absolute inset-0 opacity-0", defaultClassNames.dropdown),
     caption_label: cn(
       "select-none font-medium",
+      // Dropdown captions render the label inside a styled trigger, plain labels do not.
       captionLayout === "label"
         ? "text-sm"
         : "[&>svg]:text-muted-foreground flex h-8 items-center gap-1 rounded-md pl-2 pr-1 text-sm [&>svg]:size-3.5",
@@ -69,6 +74,8 @@ export function getCalendarClassNames({
       defaultClassNames.week_number,
     ),
     day: cn(
+      // The first/last-cell rules square off a selected range; only the day wrapper knows its
+      // position in the row.
       "group/day relative aspect-square h-full w-full select-none p-0 text-center [&:first-child[data-selected=true]_button]:rounded-l-md [&:last-child[data-selected=true]_button]:rounded-r-md",
       defaultClassNames.day,
     ),
@@ -76,6 +83,8 @@ export function getCalendarClassNames({
     range_middle: cn("rounded-none", defaultClassNames.range_middle),
     range_end: cn("bg-accent rounded-r-md", defaultClassNames.range_end),
     today: cn(
+      // A selected day already owns its background, so drop the "today" rounding to avoid a
+      // visible seam inside a range.
       "bg-accent text-accent-foreground rounded-md data-[selected=true]:rounded-none",
       defaultClassNames.today,
     ),

@@ -21,6 +21,8 @@ export function ThreadSidebar({
       <Button className="w-full gap-2" onClick={onCreate}>
         <Plus className="size-4" /> Nouvelle
       </Button>
+      {/* Threads come from localStorage via the route; this list is a read-only view,
+          so create/delete callbacks own all mutation and re-read. */}
       {threads.map((thread) => (
         <div
           key={thread.id}
@@ -37,6 +39,8 @@ export function ThreadSidebar({
           >
             {thread.title}
           </Link>
+          {/* Delete sits next to the link rather than inside it so navigation and
+              removal never share a click target. */}
           <Button
             size="icon"
             variant="ghost"

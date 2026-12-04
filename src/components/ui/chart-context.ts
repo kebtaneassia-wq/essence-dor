@@ -1,3 +1,5 @@
+// Split out from chart.tsx so legend/tooltip modules can import the context without a
+// circular dependency on the container component.
 import { createContext, useContext } from "react";
 
 import type { ChartConfig } from "./chart-types";

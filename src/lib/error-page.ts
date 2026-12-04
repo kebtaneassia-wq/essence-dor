@@ -1,3 +1,6 @@
+/** Self-contained fallback HTML for failed SSR responses: no bundled assets or app shell exist at that
+ *  point, so styles and actions are inlined and only reload-or-go-home is offered. Intentionally not in
+ *  French — it must render identically whatever route failed. */
 export function renderErrorPage(): string {
   return `<!doctype html>
 <html lang="en">

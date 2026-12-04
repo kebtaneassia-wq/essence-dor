@@ -20,11 +20,16 @@ export const Route = createFileRoute("/collection")({
 });
 
 function Collection() {
+  // Filters stay in component state, not search params: this page is fully client-side
+  // filtering of a bundled catalogue, so there is nothing worth sharing via URL.
   const [genre, setGenre] = useState<Genre | "all">("all");
+  // categorie indexes lib/fragrances' twelve detailed groups, deliberately kept separate
+  // from the four quiz familles that parfums.ts uses for scoring.
   const [categorie, setCategorie] = useState<Categorie | "all">("all");
   const [recherche, setRecherche] = useState("");
   const list = filtrerParfums(parfums, genre, categorie, recherche);
   const genreOptions: [Genre | "all", string][] = [["all", "Tous"], ...Object.entries(genres) as [Genre, string][]];
+  // Empty groups are dropped so the "0N" section numbering stays contiguous.
   const groupes = (Object.keys(genres) as Genre[]).map((g) => ({ genre: g, parfums: list.filter((p) => p.genre === g) })).filter((g) => g.parfums.length);
   return (
     <section className="collection-gallery mx-auto max-w-7xl px-5 py-10 md:px-10 md:py-14">
@@ -50,6 +55,8 @@ function Collection() {
         </div>
       </div>
       <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">{list.length} parfum{list.length > 1 ? "s" : ""}</p>
+      {/* shelf opts into the collection-only continuous-shelf presentation of the shared
+          card; other views keep the default card so dialogs and quiz results stay identical. */}
       {groupes.map((g, i) => <div key={g.genre} className="mt-12 md:mt-16">
         <div className="mb-6 flex items-baseline justify-between gap-4"><div className="flex items-baseline gap-4"><span className="font-display text-lg italic text-primary">0{i + 1}</span><h2 className="text-4xl md:text-5xl">{genres[g.genre]}</h2></div><span className="text-xs text-muted-foreground">{g.parfums.length} parfum{g.parfums.length > 1 ? "s" : ""}</span></div>
         <div className="perfume-shelves grid grid-cols-2 lg:grid-cols-4">{g.parfums.map((p) => <ParfumCard key={p.id} p={p} shelf />)}</div>

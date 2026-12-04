@@ -1,3 +1,6 @@
+// Extracted so sidebar-menu.tsx and any custom consumer share one class source. The base string
+// declares peer/menu-button and group/menu-item hooks consumed by SidebarMenuAction and
+// SidebarMenuBadge, which is why the size variants below need matching offsets there.
 import { cva } from "class-variance-authority";
 
 export const sidebarMenuButtonVariants = cva(
@@ -6,12 +9,14 @@ export const sidebarMenuButtonVariants = cva(
     variants: {
       variant: {
         default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+        // Outline fakes a border with a ring-like shadow so collapsing to icon size keeps it.
         outline:
           "bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
       },
       size: {
         default: "h-8 text-sm",
         sm: "h-7 text-xs",
+        // lg matches the icon rail height, so drop the forced icon-mode padding here.
         lg: "h-12 text-sm group-data-[collapsible=icon]:!p-0",
       },
     },

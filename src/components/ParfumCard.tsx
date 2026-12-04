@@ -6,9 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ArrowUpRight } from "lucide-react";
 
+// Shared perfume card: home, collection, quiz and adviser results all render this
+// component, so `compact`/`shelf` change only the card chrome and never the dialog.
+// compact = tighter padding/aspect for grids inside chat bubbles; shelf = the
+// collection-only continuous shelf rows styled through theme tokens.
 export function ParfumCard({ p, compact = false, shelf = false }: { p: Parfum; compact?: boolean; shelf?: boolean }) {
+  // Editorial details live in a presentation-layer map keyed by catalog id; an item
+  // without an entry is skipped rather than rendered as an empty, unopenable card.
   const details = parfumDetails[p.id];
   if (!details) return null;
+  // Per-photo mapping stays presentation-only: an individual override wins over the
+  // module photo so every card shows a distinct photograph.
   const photo = parfumPhotos[p.id] ?? details.photo;
   return (
     <Dialog>
@@ -24,11 +32,14 @@ export function ParfumCard({ p, compact = false, shelf = false }: { p: Parfum; c
           <div className={`mt-auto flex flex-wrap items-center justify-between gap-2 ${compact ? "pt-3" : "pt-5"}`}>
             <div><p className="text-sm text-primary">{formatPrix(p.prix)}</p>{p.prixIndicatif && <p className="text-xs text-muted-foreground">Prix indicatif</p>}</div>
             <DialogTrigger asChild>
+              {/* The button is visually small but its ::after overlay makes the whole card
+                  clickable while keeping a real focusable trigger for keyboard users. */}
               <Button variant="ghost" aria-label={`Découvrir ${p.nom}`} className="text-primary after:absolute after:inset-0 after:content-['']">Découvrir <ArrowUpRight /></Button>
             </DialogTrigger>
           </div>
         </div>
       </article>
+      {/* One dialog body serves every surface, so enlarged details stay identical across views. */}
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto p-0">
         <div className="grid md:grid-cols-2">
           <div className="bg-accent md:sticky md:top-0 md:self-start">

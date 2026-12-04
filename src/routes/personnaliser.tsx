@@ -22,14 +22,22 @@ export const Route = createFileRoute("/personnaliser")({
   ] }),
   component: Atelier,
 });
+// Presentation-layer photo mapping lives here only: each bottle shape points at a distinct
+// photograph, so lib/atelier and the adviser server stay free of image imports.
 const photos = { rectangle, rond, ovale, facettes };
+// Tailwind needs the full class names statically, hence explicit id→utility maps instead
+// of string interpolation.
 const fonds = { ivoire: "bg-label-pearl", rose: "bg-label-rose", sauge: "bg-label-sage", noir: "bg-label-dark", lavande: "bg-label-lavender", bleu: "bg-label-blue", bordeaux: "bg-label-bordeaux", emeraude: "bg-label-emeraude", sable: "bg-label-sable", terracotta: "bg-label-terracotta", creme: "bg-label-creme", menthe: "bg-label-menthe", prune: "bg-label-prune", marine: "bg-label-marine", corail: "bg-label-corail", taupe: "bg-label-taupe" };
+// Ink must stay legible against these label grounds; the pairings are enforced in both
+// directions by the couleur/encre handlers below.
 const fondsSombres = new Set(["noir", "bordeaux", "emeraude", "marine", "prune"]);
 const verreSwatches: Record<string, string> = { transparent: "bg-card", dore: "glass-dore", rose: "glass-rose", fume: "glass-fume", bleu: "glass-bleu", vert: "glass-vert", violet: "glass-violet", ambre: "glass-ambre" };
 const textes = { charbon: "text-ink-charcoal", or: "text-ink-gold", clair: "text-ink-light" };
 const swatches = { charbon: "bg-ink-charcoal", or: "bg-ink-gold", clair: "bg-ink-light" };
 
 function Atelier() {
+  // Note selections share one keyed record so adding an étape in lib/atelier needs no
+  // new state hook here; taille.prix is in cents and stays untouched by design.
   const [choix, setChoix] = useState<Record<string, string>>({});
   const [taille, setTaille] = useState(tailles[1] ?? { ml: 50, prix: 6900 });
   const [nom, setNom] = useState("");
@@ -87,6 +95,8 @@ function Atelier() {
           <h3 className="mt-2 break-words text-3xl">{nom || "Mon Essence"}</h3>
           <ul className="mt-4 space-y-2 text-sm text-muted-foreground">{etapes.map((e) => <li key={e.key}>{e.titre} : <span className="text-foreground">{choix[e.key] ?? "—"}</span></li>)}<li>Flacon : <span className="text-foreground">{taille.ml} ml · {formes.find((f) => f.id === forme)?.nom} · verre {verres.find((v) => v.id === verre)?.nom}</span></li><li>Bouchon : <span className="text-foreground">{bouchons.find((b) => b.id === bouchon)?.nom}</span></li><li>Étiquette : <span className="text-foreground">{couleurs.find((c) => c.id === couleur)?.nom} · {formesEtiquette.find((f) => f.id === formeEtiquette)?.nom}</span></li>{texte && <li>Dédicace : <span className="text-foreground">{texte}</span></li>}</ul>
           <p className="mt-5 text-2xl text-primary">{formatPrix(taille.prix)}</p>
+          {/* messageCommande must enumerate every bottle and label option: the WhatsApp text
+              is the only order record, and size prices come from tailles unchanged. */}
           {complet ? <Button asChild className="mt-5 h-auto w-full whitespace-normal py-3"><a href={`https://wa.me/?text=${msg}`} target="_blank" rel="noreferrer"><Send /> Commander via WhatsApp</a></Button> : <p className="mt-5 text-xs text-muted-foreground">Choisissez vos trois notes pour commander.</p>}
           </div>
         </div>
@@ -94,6 +104,8 @@ function Atelier() {
           <div className="bottle-preview relative isolate aspect-square overflow-hidden" data-forme={forme} aria-label="Aperçu de votre flacon">
             <img src={photos[forme]} alt={`Votre flacon ${forme}`} width={768} height={768} className="h-full w-full object-cover" />
             {verre !== "transparent" && <div className={`bottle-glass glass-${verre}`} aria-hidden="true" />}
+            {/* Liquid tints are derived from the same note helper the order text uses, so the
+                preview and the WhatsApp message can never disagree about the chosen notes. */}
             <div className="bottle-liquid" aria-hidden="true">{etapes.map((e) => <div key={e.key} className={`liquid-${couleurNote(choix[e.key])}`} />)}</div>
             <div className={`bottle-cap cap-${bouchon}`} aria-hidden="true" />
             <div data-forme={forme} data-etiquette={formeEtiquette} className={`bottle-label ${fonds[couleur]} ${textes[encre]} label-${police}`}><span className="bottle-name">{nom || "Mon Essence"}</span>{texte && <span className="bottle-dedication">{texte}</span>}</div>

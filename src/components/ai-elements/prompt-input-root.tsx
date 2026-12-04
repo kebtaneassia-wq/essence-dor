@@ -13,6 +13,9 @@ import { convertBlobUrlToDataUrl } from "./prompt-input-helpers";
 import type { PromptInputProps, ReferencedSourcesContext } from "./prompt-input-types";
 import { usePromptInputAttachmentsState } from "./use-prompt-input-attachments";
 
+// Composition root: renders the hidden file input plus the <form>, and supplies the two local
+// contexts (attachments, referenced sources) that descendant controls read. Works standalone or
+// nested inside <PromptInputProvider>.
 export const PromptInput = ({
   className,
   accept,
@@ -65,11 +68,15 @@ export const PromptInput = ({
     [clearReferencedSources, referencedSources],
   );
 
+  // Submit lifecycle: preventDefault (we own sending) -> capture text -> reset DOM early ->
+  // await data-URL conversion -> hand off to onSubmit -> clear only on success.
   const handleSubmit: FormEventHandler<HTMLFormElement> = useCallback(
     async (event) => {
       event.preventDefault();
 
       const form = event.currentTarget;
+      // Under a provider the textarea is controlled, so its DOM value can lag state; read the
+      // controller. Uncontrolled forms fall back to FormData via name="message".
       const text = provider
         ? provider.textInput.value
         : (new FormData(form).get("message") as string) || "";

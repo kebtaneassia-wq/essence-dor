@@ -36,6 +36,8 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
+  // Log before rendering: SSR throws are otherwise attributed to the document request
+  // and lose the route that produced them.
   console.error(error);
   const router = useRouter();
 
@@ -51,6 +53,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
+              // invalidate() drops loader/query results the failed render may have cached
+              // half-written; reset() alone would re-run against stale context data.
               router.invalidate();
               reset();
             }}
@@ -105,6 +109,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// Root shell only: no per-page chrome lives here, so routes that need a different
+// layout (the chat's sidebar grid) can render their own without overriding the shell.
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="fr">
@@ -113,6 +119,8 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        {/* Scripts must stay after children in <body>: hydration needs the route DOM to
+            exist when the client bundle evaluates. */}
         <Scripts />
       </body>
     </html>
@@ -123,6 +131,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
+    // Provider sits above Outlet so every route's loaders and the chat transport share
+    // the single per-request client created in router.tsx.
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Header />

@@ -4,6 +4,9 @@ import { DayButton, getDefaultClassNames } from "react-day-picker";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
+// Replaces DayPicker's default cell button with our Button so keyboard focus, sizing and
+// tokens match the rest of the UI. Bracket access on `modifiers` is required because
+// exactOptionalPropertyTypes forbids assigning a possibly-missing key to a boolean prop.
 export function CalendarDayButton({
   className,
   day,
@@ -14,6 +17,8 @@ export function CalendarDayButton({
 
   const ref = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
+    // The library tracks focus in modifiers instead of moving the DOM focus itself, so a
+    // keyboard-navigated day needs an explicit focus() on our own button element.
     if (modifiers["focused"]) ref.current?.focus();
   }, [modifiers]);
 
@@ -23,6 +28,8 @@ export function CalendarDayButton({
       variant="ghost"
       size="icon"
       data-day={day.date.toLocaleDateString()}
+      // Single selection needs its own flag: otherwise range styles would also match a lone
+      // selected day and the rounded corners would be wrong.
       data-selected-single={
         modifiers["selected"] &&
         !modifiers["range_start"] &&

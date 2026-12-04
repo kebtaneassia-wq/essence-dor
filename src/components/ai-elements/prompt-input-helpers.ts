@@ -1,5 +1,8 @@
 "use client";
 
+// Blob URLs are process-local and useless to a server, so attachments are inlined as base64 data
+// URLs at submit time. Resolves to null rather than throwing: one unreadable blob must not abort
+// the whole message (the caller then keeps the original URL).
 export const convertBlobUrlToDataUrl = async (url: string): Promise<string | null> => {
   try {
     const response = await fetch(url);
@@ -19,6 +22,8 @@ export const convertBlobUrlToDataUrl = async (url: string): Promise<string | nul
   }
 };
 
+// Screen capture as an attachment source. Returns null when the API is unavailable (non-secure
+// context, unsupported browser) so callers can hide the feature rather than fail.
 export const captureScreenshot = async (): Promise<File | null> => {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getDisplayMedia) {
     return null;
@@ -83,6 +88,8 @@ export const captureScreenshot = async (): Promise<File | null> => {
       type: "image/png",
     });
   } finally {
+    // getDisplayMedia keeps the OS "sharing" indicator on until every track stops, so this must
+    // run on all exit paths including the early returns above.
     if (stream) {
       for (const track of stream.getTracks()) {
         track.stop();

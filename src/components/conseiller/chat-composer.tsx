@@ -21,6 +21,8 @@ export function ChatComposer({
   onStop: () => void;
   status: ChatStatus;
 }) {
+  // Local draft state lives here (not in useChat) so switching threads discards the
+  // unsubmitted text while the persisted conversation stays untouched.
   const [input, setInput] = useState("");
 
   return (
@@ -42,6 +44,7 @@ export function ChatComposer({
           />
         </PromptInputBody>
         <PromptInputFooter className="justify-end">
+          {/* Submit doubles as the stop control while streaming, hence !busy keeps it enabled. */}
           <PromptInputSubmit status={status} onStop={onStop} disabled={!input.trim() && !busy} />
         </PromptInputFooter>
       </PromptInput>

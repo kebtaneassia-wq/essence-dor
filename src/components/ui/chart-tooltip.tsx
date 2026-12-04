@@ -5,11 +5,15 @@ import { cn } from "@/lib/utils";
 import { useChart } from "./chart-context";
 import { getChartPayloadConfig, type ChartConfig } from "./chart-types";
 
+// Tooltip internals are split into small row components so ChartTooltipContent below stays
+// readable; each keeps the exact props Recharts hands to a custom tooltip.
 type TooltipProps = React.ComponentProps<typeof RechartsPrimitive.Tooltip>;
 type TooltipItem = NonNullable<TooltipProps["payload"]>[number];
 
 export const ChartTooltip = RechartsPrimitive.Tooltip;
 
+// Shape is driven by --color-bg/--color-border so one element covers dots, lines and the
+// dashed variant (zero width plus a dashed border).
 function TooltipIndicator({
   indicator,
   indicatorColor,
@@ -56,6 +60,8 @@ function TooltipRowDetails({
 }) {
   return (
     <>
+      {/* A configured icon replaces the indicator entirely; hideIndicator only suppresses
+          the generated swatch. */}
       {itemConfig?.icon ? (
         <itemConfig.icon />
       ) : (
@@ -110,8 +116,10 @@ function TooltipRow({
   nestLabel: boolean;
   tooltipLabel: React.ReactNode;
 }) {
+  // Key lookup order mirrors the legend: nameKey, then the series name/dataKey.
   const key = `${nameKey || item.name || item.dataKey || "value"}`;
   const itemConfig = getChartPayloadConfig(config, item, key);
+  // Explicit tooltip color prop > payload fill > the series stroke Recharts reports.
   const indicatorColor = color || item.payload?.fill || item.color;
 
   return (
@@ -138,6 +146,7 @@ function TooltipRow({
   );
 }
 
+// Returns the rendered label node (not a string) so labelFormatter can emit JSX.
 function useChartTooltipLabel({
   hideLabel,
   label,
@@ -163,6 +172,8 @@ function useChartTooltipLabel({
     const [item] = payload;
     const key = `${labelKey || item?.dataKey || item?.name || "value"}`;
     const itemConfig = getChartPayloadConfig(config, item, key);
+    // Without an explicit labelKey, a string label is Recharts' raw axis value: translate it
+    // through the config, otherwise use the series' own resolved label.
     const value =
       !labelKey && typeof label === "string"
         ? config[label as keyof typeof config]?.label || label
@@ -221,10 +232,12 @@ export const ChartTooltipContent = React.forwardRef<
       payload,
     });
 
+    // Recharts keeps the tooltip mounted while hidden; both flags must clear before render.
     if (!active || !payload?.length) {
       return null;
     }
 
+    // A lone non-dot series has nothing to compare against, so its label nests into that row.
     const nestLabel = payload.length === 1 && indicator !== "dot";
 
     return (
@@ -238,6 +251,7 @@ export const ChartTooltipContent = React.forwardRef<
         {!nestLabel ? tooltipLabel : null}
         <div className="grid gap-1.5">
           {payload
+            // "none" entries are Recharts helper series and must not appear as rows.
             .filter((item) => item.type !== "none")
             .map((item, index) => (
               <TooltipRow

@@ -1,3 +1,6 @@
+// Public facade for the prompt-input module family. Consumers import only from here; the split
+// files exist so provider/root/layout/controls can share contexts and helpers without cycles.
+// Types are re-exported first because they carry no runtime cost in this client entry.
 "use client";
 
 export type {

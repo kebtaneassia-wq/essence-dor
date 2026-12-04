@@ -24,6 +24,8 @@ export const PromptInputBody = ({ className, ...props }: PromptInputBodyProps) =
 
 export type PromptInputTextareaProps = ComponentProps<typeof InputGroupTextarea>;
 
+// The textarea owns keyboard submit and attachment removal because it holds the caret: Enter
+// submits, Shift+Enter inserts a newline, Backspace on an empty field pops the newest chip.
 export const PromptInputTextarea = ({
   onChange,
   onKeyDown,
@@ -35,6 +37,9 @@ export const PromptInputTextarea = ({
   const attachments = usePromptInputAttachments();
   const [isComposing, setIsComposing] = useState(false);
 
+  // Both guards are needed: React composition state covers the compositionend race, and
+  // nativeEvent.isComposing covers keydowns delivered mid-composition (CJK input), where a plain
+  // Enter would otherwise send a half-finished message.
   const handleKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = useCallback(
     (event) => {
       // Call the external onKeyDown handler first
@@ -55,6 +60,8 @@ export const PromptInputTextarea = ({
         event.preventDefault();
 
         // Check if the submit button is disabled before submitting
+        // Ask the real submit button instead of duplicating its disabled logic, so an empty or
+        // blocked draft behaves identically to a click. requestSubmit() still runs validation.
         const { form } = event.currentTarget;
         const submitButton = form?.querySelector(
           'button[type="submit"]',
@@ -82,6 +89,8 @@ export const PromptInputTextarea = ({
     [attachments, isComposing, onKeyDown],
   );
 
+  // Paste path for images/files: clipboard items of kind "file" must be read eagerly, since the
+  // DataTransferItem list is emptied once the event ends. Text pastes fall through untouched.
   const handlePaste: ClipboardEventHandler<HTMLTextAreaElement> = useCallback(
     (event) => {
       const items = event.clipboardData?.items;
@@ -112,6 +121,8 @@ export const PromptInputTextarea = ({
   const handleCompositionEnd = useCallback(() => setIsComposing(false), []);
   const handleCompositionStart = useCallback(() => setIsComposing(true), []);
 
+  // Spread last: a provider's controlled value/onChange must override the caller's props, or the
+  // textarea renders stale and desyncs from controller state.
   const controlledProps = controller
     ? {
         onChange: (event: ChangeEvent<HTMLTextAreaElement>) => {

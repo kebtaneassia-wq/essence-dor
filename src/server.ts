@@ -7,6 +7,9 @@ type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
+// Cached promise rather than a resolved module: concurrent cold-start requests must
+// share one import of the server entry, and the dynamic form keeps it out of this
+// wrapper's own bundle so the error shim loads first.
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
 async function getServerEntry(): Promise<ServerEntry> {
@@ -28,6 +31,9 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   const body = await response.clone().text();
   if (!isH3SwallowedErrorBody(body)) return response;
 
+  // The real stack only survives in error-capture's module slot, because h3 replaced it
+  // with the generic payload; consume() is read-and-clear, so a TTL-stale slot falls back
+  // to the synthesized Error instead of logging an unrelated earlier crash.
   console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
   return new Response(renderErrorPage(), {
     status: 500,
@@ -35,6 +41,8 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
+// Matched on both fields deliberately: a genuine JSON API response that happens to be
+// a 500 must pass through untouched.
 function isH3SwallowedErrorBody(body: string): boolean {
   try {
     const payload = JSON.parse(body) as { unhandled?: unknown; message?: unknown };
@@ -49,6 +57,7 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
+      // Errors escaping the handler are caught below; errors handled inside it need this.
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);

@@ -26,6 +26,8 @@ export type PromptInputButtonProps = ComponentProps<typeof InputGroupButton> & {
   tooltip?: PromptInputButtonTooltip;
 };
 
+// Size adapts to content: a lone icon gets the square `icon-sm` box; icon plus label needs the
+// wider `sm` variant so text is not clipped.
 export const PromptInputButton = ({
   variant = "ghost",
   className,
@@ -108,6 +110,8 @@ export type PromptInputSubmitProps = ComponentProps<typeof InputGroupButton> & {
   onStop?: () => void;
 };
 
+// One button whose glyph follows ChatStatus: spinner while submitted, stop square while streaming,
+// X on error. It doubles as the abort control, so it stays clickable during generation.
 export const PromptInputSubmit = ({
   className,
   variant = "default",
@@ -130,6 +134,8 @@ export const PromptInputSubmit = ({
     Icon = <XIcon className="size-4" />;
   }
 
+  // preventDefault is what stops a second message being queued mid-stream; without an onStop
+  // handler the button cannot abort, so it keeps submitting.
   const handleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       if (isGenerating && onStop) {
@@ -148,6 +154,8 @@ export const PromptInputSubmit = ({
       className={cn(className)}
       onClick={handleClick}
       size={size}
+      // type flips with the visible action: a submit button inside <form> would re-send while the
+      // label says "Stop".
       type={isGenerating && onStop ? "button" : "submit"}
       variant={variant}
       {...props}

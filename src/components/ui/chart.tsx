@@ -1,3 +1,5 @@
+// Barrel for the split chart modules: it keeps the shadcn public API (ChartContainer plus
+// tooltip/legend/style re-exports) unchanged while implementations live in their own files.
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
@@ -18,6 +20,8 @@ const ChartContainer = React.forwardRef<
   }
 >(({ id, className, children, config, ...props }, ref) => {
   const uniqueId = React.useId();
+  // The id scopes the generated CSS rule and legend colors, so non-id characters are
+  // stripped rather than injected; useId guarantees separation between charts on a page.
   const chartId = `chart-${(id || uniqueId).replace(/[^A-Za-z0-9_-]/g, "")}`;
 
   return (

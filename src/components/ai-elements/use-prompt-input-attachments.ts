@@ -29,6 +29,9 @@ type UsePromptInputAttachmentsOptions = {
   syncHiddenInput?: boolean | undefined;
 };
 
+// Attachment state machine for <PromptInput>. Owns the dual source of truth: local `items`
+// when no PromptInputProvider is present, otherwise the provider's list (this hook then only
+// adds validation on top). Also owns every upload entry point except paste.
 export const usePromptInputAttachmentsState = ({
   accept,
   globalDrop,
@@ -44,6 +47,7 @@ export const usePromptInputAttachmentsState = ({
 
   const [items, setItems] = useState<(FileUIPart & { id: string })[]>([]);
   const files = controller ? controller.attachments.files : items;
+  // Ref mirror so the unmount cleanup sees the latest list without re-running per change.
   const filesRef = useRef(files);
 
   useEffect(() => {
@@ -59,6 +63,8 @@ export const usePromptInputAttachmentsState = ({
     [accept, maxFileSize, onError],
   );
 
+  // Local path: capacity is computed inside the updater so it stays correct when several batches
+  // land in one tick. Blob URLs are minted here and revoked in remove/clear.
   const addLocal = useCallback(
     (fileList: File[] | FileList) => {
       const sized = filterFiles(fileList);
@@ -95,6 +101,9 @@ export const usePromptInputAttachmentsState = ({
     [filterFiles, maxFiles, onError],
   );
 
+  // Provider path: the provider mints object URLs, so this hook cannot cap inside a state updater
+  // and uses the rendered `files.length`. Validation is duplicated on purpose — the provider's own
+  // `add` is unconstrained.
   const addWithProviderValidation = useCallback(
     (fileList: File[] | FileList) => {
       const sized = filterFiles(fileList);
@@ -151,6 +160,8 @@ export const usePromptInputAttachmentsState = ({
   const remove = controller ? controller.attachments.remove : removeLocal;
   const openFileDialog = controller ? controller.attachments.openFileDialog : openFileDialogLocal;
 
+  // Register this instance's hidden input + open handler with the provider, so a global
+  // openFileDialog() triggers the picker rendered by this form.
   useEffect(() => {
     if (!controller) {
       return;
@@ -158,12 +169,16 @@ export const usePromptInputAttachmentsState = ({
     controller.__registerFileInput(inputRef, () => inputRef.current?.click());
   }, [controller]);
 
+  // A file input's value cannot be reset from React state; clear it once the list empties so
+  // native form posts do not submit stale picked files.
   useEffect(() => {
     if (syncHiddenInput && inputRef.current && files.length === 0) {
       inputRef.current.value = "";
     }
   }, [files, syncHiddenInput]);
 
+  // Scoped drop handling (default): listeners on the form only. preventDefault on dragover is
+  // required or the browser navigates to the dropped file instead of firing our drop handler.
   useEffect(() => {
     const form = formRef.current;
     if (!form || globalDrop) {
@@ -193,6 +208,8 @@ export const usePromptInputAttachmentsState = ({
     };
   }, [add, globalDrop]);
 
+  // Opt-in document-wide drop (globalDrop). Mutually exclusive with the form-scoped effect above,
+  // so a drop can never be added twice.
   useEffect(() => {
     if (!globalDrop) {
       return;
@@ -221,6 +238,8 @@ export const usePromptInputAttachmentsState = ({
     };
   }, [add, globalDrop]);
 
+  // Unmount-only cleanup, local files only: under a provider the blob URLs outlive this form and
+  // PromptInputProvider revokes them.
   useEffect(
     () => () => {
       if (!controller) {

@@ -2,8 +2,11 @@
 // when h3 has already swallowed the throw into a generic 500 Response.
 
 let lastCapturedError: { error: unknown; at: number } | undefined;
+// Only the error logged for the request currently being handled is relevant; past that window a stale
+// capture could be attributed to an unrelated response, so consume() discards it.
 const TTL_MS = 5_000;
 
+/** Single-slot stash: overwriting is intentional, the consumer reads exactly once per failure. */
 function record(error: unknown) {
   lastCapturedError = { error, at: Date.now() };
 }
@@ -15,6 +18,8 @@ function record(error: unknown) {
 const CAUSE_DEPTH_LIMIT = 5;
 const DESCRIPTION_LENGTH_LIMIT = 8_000;
 
+/** Walk the `cause` chain so wrapped failures stay diagnosable. Depth and length are capped: a cyclic
+ *  or pathological chain must not grow unbounded inside the log pipeline. */
 export function describeError(error: unknown): string {
   const parts: string[] = [];
   let current: unknown = error;
@@ -37,6 +42,7 @@ function describeStatus(error: Error): string {
   return typeof value === "number" ? ` (status ${value})` : "";
 }
 
+/** Logging must never fail: circular references and exotic values fall back to String(). */
 function safeStringify(value: unknown): string {
   try {
     return JSON.stringify(value) ?? String(value);
@@ -62,6 +68,8 @@ console.error = (...args: unknown[]) => {
   originalConsoleError(...expanded);
 };
 
+// Browser-side escapes from the console path: errors surfacing as window events are recorded even when
+// nothing logged them. Guarded because globalThis lacks addEventListener under plain Node SSR.
 if (typeof globalThis.addEventListener === "function") {
   globalThis.addEventListener("error", (event) => record((event as ErrorEvent).error ?? event));
   globalThis.addEventListener("unhandledrejection", (event) =>
@@ -69,6 +77,8 @@ if (typeof globalThis.addEventListener === "function") {
   );
 }
 
+/** Read-and-clear: the first consumer after a failure gets the original Error, later ones get nothing,
+ *  so two requests can never share or misattribute the same stack. */
 export function consumeLastCapturedError(): unknown {
   if (!lastCapturedError) return undefined;
   if (Date.now() - lastCapturedError.at > TTL_MS) {

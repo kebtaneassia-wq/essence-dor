@@ -1,3 +1,6 @@
+// Structural slots for <Sidebar>. Each one only adds its data-sidebar attribute plus layout
+// classes; the collapse behaviour comes from group-data-[collapsible=icon] selectors that the
+// ancestor sidebar wrapper sets, so these components stay stateless.
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 
@@ -73,6 +76,8 @@ export const SidebarContent = React.forwardRef<HTMLDivElement, React.ComponentPr
         ref={ref}
         data-sidebar="content"
         className={cn(
+          // min-h-0 plus overflow-auto lets the scroll region shrink inside the flex column;
+          // icon mode hides overflow so clipped labels never scroll.
           "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
           className,
         )}
@@ -97,6 +102,8 @@ export const SidebarGroup = React.forwardRef<HTMLDivElement, React.ComponentProp
 );
 SidebarGroup.displayName = "SidebarGroup";
 
+// asChild renders a Radix Slot so the styling lands on the caller's element (often a Link)
+// instead of adding an extra wrapper node.
 export const SidebarGroupLabel = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & { asChild?: boolean }
@@ -109,6 +116,8 @@ export const SidebarGroupLabel = React.forwardRef<
       data-sidebar="group-label"
       className={cn(
         "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+        // Icon mode collapses the label by pulling it out of flow and fading it, so its
+        // children stay mounted and animate instead of popping.
         "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
         className,
       )}

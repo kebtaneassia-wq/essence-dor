@@ -83,9 +83,24 @@ The TanStack server middleware adds these response headers to app and server-fun
 - `Permissions-Policy` disabling camera, microphone, geolocation, and interest cohort access.
 - `Strict-Transport-Security` for HTTPS requests.
 
-Results from the former `site123.me`/BunnyCDN scan report that host's own banner and missing edge headers. Those platform headers must be changed at the CDN or replaced by a controlled deployment; this repository now sets the application-layer headers for the local Node server and any hosting provider that forwards them.
+## Hosting and former site123.me findings
 
-If you deploy behind a CDN or another hosting provider, configure TLS/HSTS and remove or replace the provider's server banner at that edge too; those platform headers cannot be controlled from application code alone.
+The repository middleware secures responses produced by this app. It cannot change headers added—or omitted—by another host after the response leaves the application.
+
+The scan target `https://6ad7dc765cffa.site123.me/` is served by the former site123/BunnyCDN platform, whose edge still reports `Server: BunnyCDN-*` without the application headers. That is evidence about the retired hosted deployment, not the standalone Node build. Deploy this repository to a runtime that executes `src/start.ts`, or ask the owner of the BunnyCDN pull zone to configure its edge:
+
+1. Enable **Force SSL** for matching requests so HSTS is only returned over HTTPS.
+2. Add **Set Response Header** edge rules for the headers listed above.
+3. If cached responses also need the headers, use a middleware script with `onClientResponse` and enable **Run script before cache**; origin-only hooks do not run on cache hits.
+4. Treat removal of the CDN's own `Server` banner as a separate platform-control question: Bunny's documented edge actions cover adding or modifying response headers, but do not confirm that visitors can no longer receive the edge-generated `Server` value.
+
+For a new controlled deployment, verify the live response with:
+
+```sh
+curl -D - -o /dev/null https://your-domain.example/
+```
+
+The `Server` value and any platform-added headers should be checked at that deployment; they cannot be corrected by editing the local React application alone.
 
 ## License
 

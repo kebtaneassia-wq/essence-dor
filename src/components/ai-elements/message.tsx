@@ -160,6 +160,7 @@ export const MessageBranch = ({
     [onBranchChange]
   );
 
+// Branch navigation wraps in both directions, so prev/next never dead-end.
   const goToPrevious = useCallback(() => {
     const newBranch =
       currentBranch > 0 ? currentBranch - 1 : branches.length - 1;
@@ -196,6 +197,8 @@ export const MessageBranch = ({
 
 export type MessageBranchContentProps = HTMLAttributes<HTMLDivElement>;
 
+// All branches render and are hidden with CSS rather than unmounted: that keeps each branch's
+// internal state (and any in-flight markdown/mermaid work) alive when paging back and forth.
 export const MessageBranchContent = ({
   children,
   ...props
@@ -321,8 +324,11 @@ export const MessageBranchPage = ({
 
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
+// Plugin object is hoisted: a new literal per render makes Streamdown re-initialise its plugins
+// (expensive for mermaid) on every streamed token.
 const streamdownPlugins = { cjk, code, math, mermaid };
 
+// Custom comparator: streaming only changes `children`, and `isAnimating` must still force work.
 export const MessageResponse = memo(
   ({ className, ...props }: MessageResponseProps) => (
     <Streamdown
