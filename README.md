@@ -83,6 +83,8 @@ The TanStack server middleware adds these response headers to app and server-fun
 - `Permissions-Policy` disabling camera, microphone, geolocation, and interest cohort access.
 - `Strict-Transport-Security` for HTTPS requests.
 
+Results from the former `site123.me`/BunnyCDN scan report that host's own banner and missing edge headers. Those platform headers must be changed at the CDN or replaced by a controlled deployment; this repository now sets the application-layer headers for the local Node server and any hosting provider that forwards them.
+
 If you deploy behind a CDN or another hosting provider, configure TLS/HSTS and remove or replace the provider's server banner at that edge too; those platform headers cannot be controlled from application code alone.
 
 ## License
